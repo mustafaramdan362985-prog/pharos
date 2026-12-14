@@ -489,6 +489,108 @@ async function send() {
 function showTyping(t) { typingText.textContent = t; typing.classList.remove('hidden'); }
 function hideTyping() { typing.classList.add('hidden'); }
 
+
+/* ---------- تسجيل صوت من الميكروفون ---------- */
+let recorder = null, recChunks = [], recTimer = null, recStart = 0, recStream = null;
+
+function micNotice(text) {
+  history.push({ role: 'assistant', content: text, error: true });
+  try { saveHistory(); renderAll(); } catch (_) {}
+  setStatus(unlocked ? 'الوضع الشخصي' : 'وضع عام');
+}
+
+function micIdle() {
+  const b = $('#mic');
+  b.classList.remove('rec'); b.textContent = '🎙'; b.title = 'سجّل صوت';
+  if (recTimer) { clearInterval(recTimer); recTimer = null; }
+  if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+}
+
+async function startRecording() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    micNotice('الميكروفون مش متاح في المتصفح ده. ارفع ملف صوت من زرار 📎.');
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    const name = (e && e.name) || '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      micNotice('محتاج إذن الميكروفون: من إعدادات المتصفح اسمح للميكروفون للموقع ده وارفع الصفحة تاني، أو ارفع ملف صوت من 📎.');
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      micNotice('مفيش ميكروفون متاح على الجهاز ده. ارفع ملف صوت من 📎.');
+    } else {
+      micNotice('مش قادر أفتح الميكروفون (' + (name || (e && e.message) || 'خطأ') + '). ارفع ملف صوت من 📎.');
+    }
+    return;
+  }
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+  const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || '';
+  try {
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  } catch (e) {
+    stream.getTracks().forEach(t => t.stop());
+    micNotice('التسجيل مش مدعوم في المتصفح ده. ارفع ملف صوت من 📎.');
+    return;
+  }
+  recStream = stream;
+  recChunks = [];
+  recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+  recorder.onerror = () => { micIdle(); micNotice('حصل خطأ في التسجيل. جرب تاني أو ارفع ملف صوت من 📎.'); };
+  recorder.onstop = () => finishRecording();
+  try { recorder.start(); } catch (e) {
+    micIdle(); micNotice('مش قادر أبدأ التسجيل (' + ((e && e.name) || 'خطأ') + '). ارفع ملف صوت من 📎.');
+    return;
+  }
+  recStart = Date.now();
+  const b = $('#mic');
+  b.classList.add('rec'); b.textContent = '⏹'; b.title = 'اقفل التسجيل وابعته';
+  const tick = () => {
+    const s = Math.floor((Date.now() - recStart) / 1000);
+    setStatus('بيسجل… ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' — اضغط ⏹ للإرسال');
+    if (s >= 90) stopRecording();
+  };
+  tick();
+  recTimer = setInterval(tick, 500);
+}
+
+function stopRecording() {
+  try { if (recorder && recorder.state !== 'inactive') { recorder.stop(); return; } } catch (_) {}
+  micIdle();
+}
+
+async function finishRecording() {
+  const type = (recorder && recorder.mimeType) || 'audio/webm';
+  const blob = new Blob(recChunks, { type });
+  recChunks = [];
+  micIdle();
+  if (!blob.size) { micNotice('التسجيل فاضي. جرب تاني أو ارفع ملف صوت من 📎.'); return; }
+  const ext = type.indexOf('mp4') >= 0 ? 'm4a' : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+  const file = new File([blob], 'voice.' + ext, { type });
+  const kb = Math.max(1, Math.round(blob.size / 1024));
+  busy = true; sendBtn.disabled = true;
+  history.push({ role: 'user', content: '🎙 تسجيل صوتي (' + kb + ' كيلو)' });
+  try { renderAll(); saveHistory(); } catch (_) {}
+  showTyping('بسمع التسجيل…');
+  try {
+    const out = await analyzeFile(file, 'فرّغ التسجيل الصوتي ده بالعربي المصري، وبعدين رد على اللي اتقال باختصار ومفيد. لو مفيش كلام واضح قول كده.');
+    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model,
+      steps: [{ label: 'تفريغ صوتي', detail: ext + ' · ' + kb + ' كيلو' }] });
+  } catch (e) {
+    history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
+  } finally {
+    hideTyping(); busy = false; sendBtn.disabled = false;
+    try { saveHistory(); renderAll(); } catch (_) {}
+    setStatus('جاهز');
+  }
+}
+
+$('#mic').addEventListener('click', () => {
+  if (recorder && recorder.state === 'recording') stopRecording();
+  else if (!busy) startRecording();
+});
+
 /* ---------- الرسم ---------- */
 function renderAll() {
   chat.querySelectorAll('.msg').forEach(n => n.remove());
