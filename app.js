@@ -144,6 +144,19 @@ function systemPrompt(linkContext) {
    print("hello")
    \`\`\`
    (اللغات المتاحة: run-python, run-javascript, run-bash)
+   ولأدوات جيت هاب (قراءة ريبو/فايلات/برانشات/كوميتس/PRs/issues/Actions) اكتب سطر بالشكل:
+   GH: commits owner/repo 5
+   GH: file owner/repo path/to/file.txt
+   GH: branches owner/repo
+   GH: prs owner/repo
+   GH: issues owner/repo
+   GH: runs owner/repo
+   GH: repo owner/repo
+   وللعمليات اللي بتكتب (كوميت/برانش/PR/issue) حط بلوك JSON بالشكل ده:
+   \`\`\`gh
+   {"op":"issue","repo":"owner/repo","title":"العنوان","text":"التفاصيل"}
+   \`\`\`
+   أو {"op":"branch","repo":"...","name":"new-branch"} أو {"op":"commit","repo":"...","path":"file.txt","ref":"branch","message":"...","content":"..."} أو {"op":"pr","repo":"...","title":"...","head":"branch","base":"main","text":"..."}
    هنجيبلك النتيجة ونكمل. متكتبش أكتر من 3 أوامر في الرد الواحد، ومتحطش أي أمر في الرد النهائي.
 3. لما تخلص، اكتب الإجابة النهائية كاملة ومنظمة من غير أي أوامر.
 
@@ -428,6 +441,21 @@ function exportPpt(content) {
 }
 
 /* ---------- حلقة الوكيل ---------- */
+async function toolGh(a) {
+  const body = { op: a.op, repo: a.repo };
+  if (a.rest) {
+    if (a.op === 'file' || a.op === 'tree') body.path = a.rest;
+    else if (a.op === 'commits') body.limit = Number(a.rest) || 5;
+  }
+  const r = await fetch(API + '/gh', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json();
+  if (d.error) return 'جيت هاب (' + a.op + ') فشل: ' + d.error + '\n' + JSON.stringify(d.detail || {}).slice(0, 600);
+  return 'جيت هاب (' + a.op + '):\n' + JSON.stringify(d).slice(0, 4000);
+}
+
 function parseActions(reply) {
   const acts = [];
   for (const ln of reply.split('\n')) {
@@ -435,6 +463,10 @@ function parseActions(reply) {
     if ((m = ln.match(/^\s*SEARCH:\s*(.+)$/i))) acts.push({ kind: 'search', arg: m[1].trim() });
     else if ((m = ln.match(/^\s*READ:\s*(https?:\/\/\S+)/i))) acts.push({ kind: 'read', arg: m[1].trim() });
     else if ((m = ln.match(/^\s*IMG:\s*(.+)$/i))) acts.push({ kind: 'img', arg: m[1].trim() });
+    else if ((m = ln.match(/^\s*GH:\s*(repo|tree|file|branches|commits|prs|issues|runs)\s+([\w.\-]+\/[\w.\-]+)\s*(.*)$/i))) acts.push({ kind: 'gh', arg: { op: m[1].toLowerCase(), repo: m[2], rest: (m[3] || '').trim() } });
+  }
+  for (const b of reply.matchAll(/```gh\s*\n([\s\S]*?)```/gi)) {
+    try { const o = JSON.parse(b[1].trim()); if (o && o.op && o.repo) acts.push({ kind: 'gh', arg: o }); } catch (e) {}
   }
   for (const b of reply.matchAll(/```run-(python|javascript|node|bash)\s*\n([\s\S]*?)```/gi)) {
     acts.push({ kind: 'run', arg: { lang: b[1].toLowerCase(), code: b[2] } });
@@ -516,6 +548,11 @@ async function send() {
           showTyping('بينفّذ كود…');
           const res = await toolRun(a.arg.lang, a.arg.code);
           steps.push({ label: 'تنفيذ كود (' + a.arg.lang + ')', detail: (res.match(/stdout:[\s\S]*/) || [''])[0].slice(0, 300) });
+          results.push(res);
+        } else if (a.kind === 'gh') {
+          showTyping('بشتغل على جيت هاب…');
+          const res = await toolGh(a.arg);
+          steps.push({ label: 'جيت هاب: ' + a.arg.op + ' ' + (a.arg.repo || ''), detail: res.slice(0, 400) });
           results.push(res);
         } else if (a.kind === 'img') {
           showTyping('بيرسم صورة…');
