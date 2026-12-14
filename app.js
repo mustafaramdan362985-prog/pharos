@@ -191,6 +191,7 @@ input.addEventListener('keydown', (e) => {
 input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 168) + 'px';
+  form.classList.toggle('has-text', !!input.value.trim() || !!pendingFile);
 });
 document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
   input.value = b.dataset.q; send();
@@ -298,18 +299,70 @@ function toolImg(prompt) {
 
 /* ---------- الملفات ---------- */
 let pendingFile = null;
+let camTimer = null;
 
-$('#attach').addEventListener('click', () => $('#file').click());
-$('#file').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
+function clearPending() {
+  if (camTimer) { clearInterval(camTimer); camTimer = null; }
+  if (pendingFile && pendingFile.__url) { try { URL.revokeObjectURL(pendingFile.__url); } catch (e) {} }
+  pendingFile = null;
+  ['#file', '#cameraFile'].forEach((s) => { const el = $(s); if (el) el.value = ''; });
+  $('#filechip').classList.add('hidden');
+  const img = $('#filechip-img');
+  img.classList.add('hidden'); img.removeAttribute('src');
+  $('#filechip-note').textContent = '';
+  form.classList.toggle('has-text', !!input.value.trim());
+}
+
+function setPending(f, autoSend) {
   if (!f) return;
   if (f.size > 12 * 1024 * 1024) { alert('الملف أكبر من 12 ميجا. جرب ملف أصغر.'); return; }
+  clearPending();
   pendingFile = f;
-  $('#filechip-name').textContent = f.name + ' · ' + Math.round(f.size / 1024) + 'KB';
+  $('#filechip-name').textContent = (f.name || 'صورة') + ' · ' + Math.max(1, Math.round(f.size / 1024)) + 'KB';
+  const img = $('#filechip-img');
+  if (/^image\//.test(f.type || '')) {
+    const u = URL.createObjectURL(f); f.__url = u;
+    img.src = u; img.classList.remove('hidden');
+  } else { img.classList.add('hidden'); img.removeAttribute('src'); }
   $('#filechip').classList.remove('hidden');
-});
-$('#filechip-x').addEventListener('click', () => {
-  pendingFile = null; $('#file').value = ''; $('#filechip').classList.add('hidden');
+  form.classList.add('has-text');
+  if (autoSend) {
+    let n = 2;
+    $('#filechip-note').textContent = 'هيتبعت خلال ' + n + '…';
+    camTimer = setInterval(() => {
+      n -= 1;
+      if (n <= 0) {
+        if (camTimer) { clearInterval(camTimer); camTimer = null; }
+        $('#filechip-note').textContent = '';
+        send();
+        return;
+      }
+      $('#filechip-note').textContent = 'هيتبعت خلال ' + n + '…';
+    }, 1000);
+  } else {
+    $('#filechip-note').textContent = 'جاهز للإرسال';
+  }
+}
+
+$('#attach').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', (e) => setPending(e.target.files && e.target.files[0], false));
+$('#camera').addEventListener('click', () => $('#cameraFile').click());
+$('#cameraFile').addEventListener('change', (e) => setPending(e.target.files && e.target.files[0], true));
+$('#filechip-x').addEventListener('click', () => clearPending());
+
+/* سحب وإفلات على الكمبيوتر */
+['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+  e.preventDefault();
+  document.body.classList.add('dragging');
+}));
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+document.addEventListener('drop', (e) => {
+  if (!e.dataTransfer) return;
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) setPending(f, false);
 });
 
 function readAsBase64(file) {
@@ -407,11 +460,11 @@ async function callChat(messages, linkContext) {
 
 async function send() {
   const text = input.value.trim();
-  if (!text || busy) return;
+  if ((!text && !pendingFile) || busy) return;
   busy = true; sendBtn.disabled = true;
-  input.value = ''; input.style.height = 'auto';
-
-  history.push({ role: 'user', content: text });
+  input.value = ''; input.style.height = 'auto'; form.classList.remove('has-text');
+  const userText = text || (pendingFile && /^image\//.test(pendingFile.type || '') ? '📷 صورة' : '📎 ' + (pendingFile ? pendingFile.name : 'ملف'));
+  history.push({ role: 'user', content: userText });
   renderAll(); saveHistory();
   showTyping('بيفكر…');
 
@@ -419,7 +472,7 @@ async function send() {
     if (pendingFile) {
       showTyping('بقرا الملف…');
       const f = pendingFile;
-      pendingFile = null; $('#file').value = ''; $('#filechip').classList.add('hidden');
+      clearPending();
       const out = await analyzeFile(f, text || 'لخّص الملف واستخرج أهم المعلومات');
       history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model,
         steps: [{ label: 'ملف: ' + f.name, detail: f.type || '' }] });
