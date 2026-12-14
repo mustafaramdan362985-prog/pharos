@@ -13,8 +13,10 @@ An Arabic-first (RTL) AI agent running entirely on free tiers: static UI on GitH
 - وكيل مش شات: خطة ثم أدوات ثم إجابة نهائية، مع عرض الخطوات.
 - أدوات: بحث ويب، قراءة صفحات، تنفيذ كود (Judge0)، توليد صور (Pollinations)، نشر مواقع على GitHub Pages.
 - إدخال ملفات: صورة/PDF/صوت/فيديو عبر Gemini multimodal.
+- تسجيل صوت من الشات: زرار 🎙 (MediaRecorder) يبعت التسجيل للتفريغ والرد. لو الميكروفون مش متاح بيقولك ترفع ملف من 📎.
+- Voice input: the 🎙 button records with MediaRecorder and sends the clip for transcription; when no mic is available it points you to 📎 upload.
 - إخراج ملفات: PDF (طباعة)، Excel (SheetJS)، PowerPoint (PptxGenJS) من المتصفح.
-- تعدد مزودين مع fallback: Gemini ثم Groq ثم Cerebras ثم Mistral ثم OpenRouter.
+- تعدد مزودين مع fallback: Gemini ثم Groq ثم Mistral ثم OpenRouter.
 - BYOK: أي زائر يقدر يحط مفتاحه المجاني (بيتخزن في متصفحه بس).
 - وضع عام افتراضي + وضع شخصي بكود وصول (الذاكرة على السيرفر فقط).
 
