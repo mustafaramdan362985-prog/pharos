@@ -135,12 +135,37 @@ if ('serviceWorker' in navigator) {
       <button id="byok-clear" class="ghost">امسحه</button>
       <span id="byok-status" class="muted"></span>
     </div>
+    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
+    <h4 style="margin:0 0 6px">🌐 اللغة وأسلوب الرد</h4>
+    <div class="code-row">
+      <select id="set-lang">
+        <option value="ar-eg">عربي مصري (افتراضي)</option>
+        <option value="ar-fus">عربي فصحى</option>
+        <option value="en">English</option>
+      </select>
+      <select id="set-mode">
+        <option value="normal">رد عادي</option>
+        <option value="short">مختصر جداً</option>
+        <option value="detail">مفصّل</option>
+        <option value="study">وضع دراسة</option>
+      </select>
+      <span id="set-status" class="muted"></span>
+    </div>
+    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
+    <h4 style="margin:0 0 6px">📁 المشاريع</h4>
+    <p id="proj-status" class="muted">سجّل دخول عشان تحفظ مشاريعك.</p>
+    <div class="code-row">
+      <input id="proj-title" type="text" placeholder="اسم المشروع" dir="rtl">
+      <button id="proj-save" class="ghost">احفظ</button>
+    </div>
+    <textarea id="proj-body" rows="3" placeholder="تفاصيل المشروع أو الملفات المرتبطة…" dir="rtl" style="width:100%;margin:6px 0"></textarea>
+    <div id="proj-list"></div>
     <button id="sheet-close" class="ghost">تمام</button>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797283500"></script>
+<script src="app.js?v=1797284000"></script>
 </body>
 </html>
