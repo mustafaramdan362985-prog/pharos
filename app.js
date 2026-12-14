@@ -35,6 +35,14 @@ let code = localStorage.getItem('pharos_code') || '';
 let unlocked = false;
 let userKey = localStorage.getItem('pharos_key') || '';
 let userProvider = localStorage.getItem('pharos_provider') || 'gemini';
+const LS_TOKEN = 'khadimy_token';
+let account = null;
+
+function authHeaders() {
+  const t = localStorage.getItem(LS_TOKEN);
+  return t ? { 'Authorization': 'Bearer ' + t } : {};
+}
+
 
 init();
 
@@ -65,6 +73,7 @@ async function init() {
     const jobs = await Promise.allSettled([loadJobs()]);
     if (jobs[0].status === 'fulfilled') jobsText = jobs[0].value;
   }
+  try { await refreshAccount(); } catch (e) {}
   applyMode();
   setStatus(unlocked ? 'الوضع الشخصي' : 'وضع عام');
 }
@@ -315,7 +324,7 @@ function readAsBase64(file) {
 async function analyzeFile(file, prompt) {
   const data = await readAsBase64(file);
   const r = await fetch(API + '/vision', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ mime: file.type || 'application/octet-stream', data, prompt }),
   });
   const d = await r.json();
@@ -388,7 +397,7 @@ function stripActions(reply) {
 
 async function callChat(messages, linkContext) {
   const r = await fetch(API + '/chat', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ messages, system: systemPrompt(linkContext), code, userKey, userProvider }),
   });
   const d = await r.json();
@@ -489,6 +498,144 @@ async function send() {
 function showTyping(t) { typingText.textContent = t; typing.classList.remove('hidden'); }
 function hideTyping() { typing.classList.add('hidden'); }
 
+
+
+/* ---------- الحساب ---------- */
+function accShow(logged) {
+  $('#acc-logged-in').classList.toggle('hidden', !logged);
+  $('#acc-logged-out').classList.toggle('hidden', logged);
+}
+
+async function refreshAccount() {
+  const t = localStorage.getItem(LS_TOKEN);
+  if (!t) { account = null; accShow(false); $('#acc-status').textContent = 'مش مسجل دخول. تقدر تستخدم كضيف، أو تعمل حساب عشان ذاكرتك ومحادثاتك تتحفظ وترجع لها من أي جهاز.'; return; }
+  try {
+    const r = await fetch(API + '/u/me', { headers: { ...authHeaders() } });
+    if (!r.ok) { localStorage.removeItem(LS_TOKEN); account = null; accShow(false); return; }
+    const d = await r.json();
+    account = d.user;
+    $('#acc-who').textContent = d.user.email;
+    $('#acc-profile').value = (d.memory && d.memory.profile) || '';
+    $('#acc-rules').value = (d.memory && d.memory.rules) || '';
+    $('#acc-status').textContent = 'مسجل دخول. ذاكرتك بتتقرا مع كل رسالة وبتتزامن على السيرفر.';
+    accShow(true);
+    if (!history.length) await loadServerHistory();
+  } catch (e) {
+    $('#acc-status').textContent = 'مش قادر أتأكد من الحساب دلوقتي. جرب تاني.';
+  }
+}
+
+async function loadServerHistory() {
+  try {
+    const r = await fetch(API + '/u/history', { headers: { ...authHeaders() } });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (Array.isArray(d.messages) && d.messages.length) {
+      history = d.messages.map(m => ({ role: m.role, content: m.content }));
+      saveHistory(); renderAll();
+    }
+  } catch (e) {}
+}
+
+async function accCall(path, body) {
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body || {}) });
+  let d = {};
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || 'فشل الطلب');
+  return d;
+}
+
+function accNotice(text, ok) {
+  const el = $('#acc-status');
+  el.textContent = text;
+  el.style.color = ok ? '#7ee0a3' : '#ffb3bd';
+}
+
+$('#acc-signup').addEventListener('click', async () => {
+  const email = $('#acc-email').value.trim();
+  const password = $('#acc-pass').value;
+  if (!email || password.length < 8) { accNotice('اكتب إيميل صحيح وباسورد 8 حروف على الأقل.', false); return; }
+  try {
+    const d = await accCall('/u/signup', { email, password });
+    localStorage.setItem(LS_TOKEN, d.token);
+    $('#acc-pass').value = '';
+    await refreshAccount();
+    accNotice('اتعمل الحساب ✓ كود الاستعادة بتاعك: ' + d.recovery + ' — احفظه، هو الطريقة الوحيدة لاستعادة الباسورد لو نسيته.', true);
+  } catch (e) { accNotice(e.message, false); }
+});
+
+$('#acc-login').addEventListener('click', async () => {
+  const email = $('#acc-email').value.trim();
+  const password = $('#acc-pass').value;
+  try {
+    const d = await accCall('/u/login', { email, password });
+    localStorage.setItem(LS_TOKEN, d.token);
+    $('#acc-pass').value = '';
+    await refreshAccount();
+    accNotice('أهلاً بيك تاني ✓', true);
+  } catch (e) { accNotice(e.message, false); }
+});
+
+$('#acc-logout').addEventListener('click', async () => {
+  try { await accCall('/u/logout', {}); } catch (e) {}
+  localStorage.removeItem(LS_TOKEN);
+  account = null;
+  accShow(false);
+  accNotice('خروج تم. لسه تقدر تستخدم كضيف.', true);
+});
+
+$('#acc-reset-toggle').addEventListener('click', () => { $('#acc-reset-box').classList.toggle('hidden'); });
+
+$('#acc-reset').addEventListener('click', async () => {
+  const email = $('#acc-email').value.trim();
+  const recovery = $('#acc-recovery').value.trim();
+  const password = $('#acc-newpass').value;
+  if (!email || !recovery || password.length < 8) { accNotice('اكتب الإيميل وكود الاستعادة وباسورد جديد 8 حروف على الأقل.', false); return; }
+  try {
+    const d = await accCall('/u/reset', { email, recovery, password });
+    localStorage.setItem(LS_TOKEN, d.token);
+    $('#acc-newpass').value = ''; $('#acc-recovery').value = '';
+    await refreshAccount();
+    accNotice('الباسورد اتغير ✓ كود الاستعادة الجديد: ' + d.recovery + ' — احفظه.', true);
+  } catch (e) { accNotice(e.message, false); }
+});
+
+$('#acc-save-memory').addEventListener('click', async () => {
+  try {
+    const r = await fetch(API + '/u/memory', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ profile: $('#acc-profile').value, rules: $('#acc-rules').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'مش قادر أحفظ');
+    $('#acc-mem-status').textContent = 'اتحفظت ✓';
+    setTimeout(() => { $('#acc-mem-status').textContent = ''; }, 2500);
+  } catch (e) { $('#acc-mem-status').textContent = e.message; }
+});
+
+$('#acc-export').addEventListener('click', async () => {
+  try {
+    const r = await fetch(API + '/u/export', { headers: { ...authHeaders() } });
+    if (!r.ok) throw new Error('مش قادر أصدّر');
+    const d = await r.json();
+    const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'khadimy-data.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { accNotice(e.message, false); }
+});
+
+$('#acc-delete').addEventListener('click', async () => {
+  if (!confirm('متأكد تحذف حسابك وكل بياناتك من السيرفر؟ الخطوة دي مفيش رجوع فيها.')) return;
+  try {
+    await accCall('/u/delete', {});
+    localStorage.removeItem(LS_TOKEN);
+    account = null;
+    history = []; saveHistory(); renderAll();
+    accShow(false);
+    accNotice('اتحذف الحساب وكل بياناته.', true);
+  } catch (e) { accNotice(e.message, false); }
+});
 
 /* ---------- تسجيل صوت من الميكروفون ---------- */
 let recorder = null, recChunks = [], recTimer = null, recStart = 0, recStream = null;
