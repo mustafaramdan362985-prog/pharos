@@ -441,6 +441,63 @@ function exportPpt(content) {
 }
 
 /* ---------- حلقة الوكيل ---------- */
+
+/* ---------- موافقة صريحة قبل أي كتابة على جيت هاب ---------- */
+const GH_WRITE_OPS = ['commit', 'branch', 'pr', 'issue'];
+
+function describeGh(a) {
+  const op = String(a.op || '').toLowerCase();
+  const lines = [];
+  if (op === 'issue') {
+    lines.push('نوع العملية: فتح issue جديدة');
+    lines.push('الريبو: ' + (a.repo || ''));
+    lines.push('العنوان: ' + (a.title || ''));
+    if (a.text) lines.push('النص: ' + String(a.text).slice(0, 300));
+  } else if (op === 'commit') {
+    lines.push('نوع العملية: كوميت ملف');
+    lines.push('الريبو: ' + (a.repo || ''));
+    lines.push('الملف: ' + (a.path || ''));
+    if (a.ref) lines.push('البرانش: ' + a.ref);
+    lines.push('الرسالة: ' + (a.message || ''));
+    if (a.content) lines.push('المحتوى: ' + String(a.content).slice(0, 200));
+  } else if (op === 'branch') {
+    lines.push('نوع العملية: إنشاء برانش');
+    lines.push('الريبو: ' + (a.repo || ''));
+    lines.push('الاسم: ' + (a.name || ''));
+  } else if (op === 'pr') {
+    lines.push('نوع العملية: فتح Pull Request');
+    lines.push('الريبو: ' + (a.repo || ''));
+    lines.push('العنوان: ' + (a.title || ''));
+    lines.push('من ' + (a.head || '?') + ' إلى ' + (a.base || '?'));
+  }
+  return lines.join('\n');
+}
+
+function askApproval(a) {
+  return new Promise((resolve) => {
+    const box = document.createElement('div');
+    box.className = 'approval';
+    const t = document.createElement('div');
+    t.className = 'ap-title';
+    t.textContent = '⚠️ خادمي طالب ينفّذ عملية كتابة على جيت هاب';
+    const b = document.createElement('div');
+    b.className = 'ap-body';
+    b.textContent = describeGh(a);
+    const act = document.createElement('div');
+    act.className = 'ap-actions';
+    const yes = document.createElement('button');
+    yes.className = 'ap-yes'; yes.textContent = 'موافق، نفّذ';
+    const no = document.createElement('button');
+    no.className = 'ap-no'; no.textContent = 'إلغاء';
+    yes.onclick = () => { box.remove(); resolve(true); };
+    no.onclick = () => { box.remove(); resolve(false); };
+    act.appendChild(yes); act.appendChild(no);
+    box.appendChild(t); box.appendChild(b); box.appendChild(act);
+    chat.appendChild(box);
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
 async function toolGh(a) {
   const body = { op: a.op, repo: a.repo };
   if (a.rest) {
@@ -550,7 +607,19 @@ async function send() {
           steps.push({ label: 'تنفيذ كود (' + a.arg.lang + ')', detail: (res.match(/stdout:[\s\S]*/) || [''])[0].slice(0, 300) });
           results.push(res);
         } else if (a.kind === 'gh') {
-          showTyping('بشتغل على جيت هاب…');
+          const gop = String(a.arg.op || '').toLowerCase();
+          if (GH_WRITE_OPS.includes(gop)) {
+            hideTyping();
+            const ok = await askApproval(a.arg);
+            if (!ok) {
+              steps.push({ label: 'جيت هاب: ' + gop + ' (اتلغى)', detail: 'المستخدم رفض التنفيذ' });
+              results.push('جيت هاب (' + gop + '): المستخدم رفض التنفيذ. متعملش العملية دي ومتقترحهاش تاني في نفس الرد.');
+              continue;
+            }
+            showTyping('بشتغل على جيت هاب…');
+          } else {
+            showTyping('بشتغل على جيت هاب…');
+          }
           const res = await toolGh(a.arg);
           steps.push({ label: 'جيت هاب: ' + a.arg.op + ' ' + (a.arg.repo || ''), detail: res.slice(0, 400) });
           results.push(res);
