@@ -321,8 +321,10 @@ function setPending(f, autoSend) {
   $('#filechip-name').textContent = (f.name || 'صورة') + ' · ' + Math.max(1, Math.round(f.size / 1024)) + 'KB';
   const img = $('#filechip-img');
   if (/^image\//.test(f.type || '')) {
-    const u = URL.createObjectURL(f); f.__url = u;
-    img.src = u; img.classList.remove('hidden');
+    const fr = new FileReader();
+    fr.onload = () => { img.src = String(fr.result || ''); img.classList.remove('hidden'); };
+    fr.readAsDataURL(f);
+    img.classList.remove('hidden');
   } else { img.classList.add('hidden'); img.removeAttribute('src'); }
   $('#filechip').classList.remove('hidden');
   form.classList.add('has-text');
