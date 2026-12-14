@@ -3,7 +3,7 @@
    - لو الملف ده اتسجّل من مسار قديم (مش /pharos/sw.js) بيمسح نفسه فوراً.
    - أي كاش قديم بيتمسح عند التحديث. */
 
-const VERSION = 'pharos-v8';
+const VERSION = 'pharos-v9';
 const EXPECTED_PATH = '/pharos/sw.js';
 const IS_CURRENT_PATH = self.location.pathname === EXPECTED_PATH;
 
