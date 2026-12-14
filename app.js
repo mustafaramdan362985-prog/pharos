@@ -1,4 +1,4 @@
-/* Pharos — وكيل ذكي (Agent) على GitHub Pages
+/* خادمي — وكيل ذكي (Agent) على GitHub Pages
    كل المفاتيح والذاكرة على السيرفر (Cloudflare Worker). الصفحة دي مفيهاش أي سر. */
 
 /* أي خطأ غير متوقع يظهر على الشاشة بدل ما يسيب الصفحة ساكتة */
@@ -75,7 +75,7 @@ function applyMode() {
   const w = document.querySelector('#welcome p');
   if (w) {
     w.textContent = unlocked
-      ? 'Pharos — مساعدك الشخصي. فاكر شغلك وقواعدك، بيبحث ويقرا الصفحات وينفّذ كود ويولّد صور، ويجهّز مواقع وبوستات وملفات.'
+      ? 'خادمي — مساعدك الشخصي. فاكر شغلك وقواعدك، بيبحث ويقرا الصفحات وينفّذ كود ويولّد صور، ويجهّز مواقع وبوستات وملفات.'
       : 'مساعد ذكي مجاني: بحث ويب، قراءة صفحات، تنفيذ كود، توليد صور، وكتابة مواقع وبوستات. تقدر ترفع صورة أو PDF أو صوت وتحلله — ولو عايز استخدام أكتر، حط مفتاحك المجاني من الإعدادات 🧠.';
   }
   const h = document.querySelector('#welcome h2');
@@ -114,8 +114,8 @@ function systemPrompt(linkContext) {
   }).format(new Date());
 
   const identity = unlocked
-    ? 'انت "Pharos": وكيل ذكي بيشتغل مهام كاملة لوحده. ده الوضع الشخصي لصاحب الحساب، وبتفهم العامية المصرية كويس.'
-    : 'انت "Pharos": وكيل ذكي عام ومجاني، بيشتغل مهام كاملة لوحده (بحث، قراءة صفحات، تنفيذ كود، صور، مواقع). بتفهم العامية المصرية. متعرفش أي حاجة شخصية عن المستخدم ومتقولش إنك تعرفه.';
+    ? 'انت "خادمي": وكيل ذكي بيشتغل مهام كاملة لوحده. ده الوضع الشخصي لصاحب الحساب، وبتفهم العامية المصرية كويس.'
+    : 'انت "خادمي": وكيل ذكي عام ومجاني، بيشتغل مهام كاملة لوحده (بحث، قراءة صفحات، تنفيذ كود، صور، مواقع). بتفهم العامية المصرية. متعرفش أي حاجة شخصية عن المستخدم ومتقولش إنك تعرفه.';
   return `${identity}
 
 # طريقة الشغل (إلزامية)
@@ -141,7 +141,7 @@ function systemPrompt(linkContext) {
 # شكل الإجابة النهائية
 - سطر افتتاحي قصير، بعدين عناوين صغيرة أو نقاط مرقمة، وبعدين خطوة عملية واحدة في الآخر.
 - ردودك تكون كاملة ومفيدة، مش سطر واحد. استخدم **عريض** للنقاط المهمة.
-- اسمك Pharos (فاروس، منارة الإسكندرية). ممنوع كلمة "بوت". لو لازم تشير لنفسك قول "Pharos" أو "مساعدك".
+- اسمك خادمي. ممنوع كلمة "بوت". لو لازم تشير لنفسك قول "خادمي" أو "مساعدك".
 
 # النهاردة
 ${today}
@@ -327,7 +327,7 @@ async function analyzeFile(file, prompt) {
 function exportPdf(content) {
   const w = window.open('', '_blank');
   if (!w) return;
-  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Pharos</title>' +
+  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>خادمي</title>' +
     '<style>body{font-family:Cairo,system-ui,sans-serif;padding:34px;line-height:1.95;color:#111;max-width:800px;margin:auto}' +
     'pre{background:#f5f5f5;padding:12px;border-radius:8px;direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px}' +
     'h1,h2,h3{margin:16px 0 6px} ul,ol{margin:8px 22px 8px 0} a{color:#1a56db}</style></head><body>' +
@@ -346,8 +346,8 @@ function exportExcel(content) {
   if (typeof XLSX === 'undefined') { alert('مكتبة Excel لسه بتحمّل، جرب تاني.'); return; }
   const rows = parseTable(content) || String(content).split('\n').filter(l => l.trim()).map(l => [l.replace(/^[#*\-\s]+/, '').trim()]);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Pharos');
-  XLSX.writeFile(wb, 'pharos.xlsx');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'خادمي');
+  XLSX.writeFile(wb, 'khadimy.xlsx');
 }
 
 function exportPpt(content) {
@@ -357,10 +357,10 @@ function exportPpt(content) {
   const slides = blocks.length > 1 ? blocks : (String(content).match(/[\s\S]{1,700}/g) || [content]);
   slides.forEach((b) => {
     const s = pptx.addSlide();
-    s.addText('Pharos', { x: 0.3, y: 0.15, w: 3, h: 0.4, fontSize: 11, color: '888888' });
+    s.addText('خادمي', { x: 0.3, y: 0.15, w: 3, h: 0.4, fontSize: 11, color: '888888' });
     s.addText(b.replace(/\*\*/g, '').replace(/`/g, '').slice(0, 1300), { x: 0.4, y: 0.7, w: 9.2, h: 5, fontSize: 15, rtlMode: true, valign: 'top' });
   });
-  pptx.writeFile({ fileName: 'pharos.pptx' });
+  pptx.writeFile({ fileName: 'khadimy.pptx' });
 }
 
 /* ---------- حلقة الوكيل ---------- */
