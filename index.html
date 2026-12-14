@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797277479">
+<link rel="stylesheet" href="style.css?v=1797280500">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -54,12 +54,18 @@ if ('serviceWorker' in navigator) {
 </main>
 
 <div class="composer">
-  <div id="filechip" class="filechip hidden"><span id="filechip-name"></span><button type="button" id="filechip-x">✕</button></div>
+  <div id="filechip" class="filechip hidden">
+    <img id="filechip-img" class="hidden" alt="">
+    <div class="filechip-meta"><span id="filechip-name"></span><em id="filechip-note"></em></div>
+    <button type="button" id="filechip-x" title="إلغاء">✕</button>
+  </div>
   <div id="typing" class="typing hidden"><span></span><span></span><span></span> <em id="typing-text">بيفكر…</em></div>
   <form id="form">
     <button type="button" id="mic" title="سجّل صوت">🎙</button>
     <button type="button" id="attach" title="ارفع صورة/PDF/صوت/فيديو">📎</button>
+    <button type="button" id="camera" title="صوّر وابعت">📷</button>
     <input type="file" id="file" accept="image/*,application/pdf,audio/*,video/*,.pdf" hidden>
+    <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
     <textarea id="input" rows="1" placeholder="اكتب رسالتك… أو ارفع ملف" autocomplete="off"></textarea>
     <button id="send" type="submit" title="ابعت">➤</button>
   </form>
@@ -135,6 +141,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797277479"></script>
+<script src="app.js?v=1797280500"></script>
 </body>
 </html>
