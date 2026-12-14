@@ -2,170 +2,36 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1014">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="مساعدي">
-<title>خادمي — مساعدك الشخصي</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797284600">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خادمي — اتنقل لعنوان جديد</title>
+<meta name="robots" content="noindex">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0e1014;color:#e6ecf7;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+  .card{max-width:420px}
+  h1{font-size:20px;margin:0 0 10px}
+  p{color:#8b97ab;font-size:14px;line-height:1.9;margin:0 0 18px}
+  a{display:inline-block;background:linear-gradient(135deg,#7c5cff,#4f8cff);color:#fff;text-decoration:none;
+    padding:12px 22px;border-radius:14px;font-weight:700;font-size:15px}
+</style>
 <script>
-/* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function (rs) {
-    rs.forEach(function (r) {
-      var u = (r.active || r.waiting || r.installing || {}).scriptURL || '';
-      if (u && !u.endsWith('/pharos/sw.js')) r.unregister();
-    });
-  }).catch(function () {});
-  if (window.caches) caches.keys().then(function (ks) {
-    ks.forEach(function (k) { if (!k.startsWith('pharos-v8')) caches.delete(k); });
-  }).catch(function () {});
-}
+  (function () {
+    var TARGET = 'https://mustafaramdan362985-prog.github.io/khadimi/';
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+      }
+      if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+    } catch (e) {}
+    setTimeout(function () { location.replace(TARGET); }, 600);
+  })();
 </script>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <div class="logo">م</div>
-    <div>
-      <h1>خادمي</h1>
-      <p id="status">جاهز</p>
-    </div>
+  <div class="card">
+    <h1>خادمي بقى على عنوان جديد</h1>
+    <p>بننقلك تلقائيًا على الصفحة الجديدة. لو مفتحتش لوحدها، دوس الزرار.</p>
+    <a href="https://mustafaramdan362985-prog.github.io/khadimi/">افتح خادمي</a>
   </div>
-  <div class="actions">
-    <button id="btn-memory" class="ghost" title="الذاكرة">🧠</button>
-    <button id="btn-new" class="ghost" title="محادثة جديدة">＋</button>
-  </div>
-</header>
-
-<main id="chat" class="chat">
-  <div class="welcome" id="welcome">
-    <h2>أهلاً بيك 👋</h2>
-    <p>خادمي — مساعدك الشخصي. فاكر شغلك وقواعدك، بيبحث ويقرا الصفحات وينفّذ كود ويولّد صور، ويجهّز مواقع وبوستات وملفات.</p>
-  </div>
-</main>
-
-<div class="composer">
-  <div id="filechip" class="filechip hidden">
-    <img id="filechip-img" class="hidden" alt="">
-    <div class="filechip-meta"><span id="filechip-name"></span><em id="filechip-note"></em></div>
-    <button type="button" id="filechip-x" title="إلغاء">✕</button>
-  </div>
-  <div id="typing" class="typing hidden"><span></span><span></span><span></span> <em id="typing-text">بيفكر…</em></div>
-  <form id="form">
-    <button type="button" id="mic" title="سجّل صوت">🎙</button>
-    <button type="button" id="attach" title="ارفع صورة/PDF/صوت/فيديو">📎</button>
-    <button type="button" id="camera" title="صوّر وابعت">📷</button>
-    <input type="file" id="file" accept="image/*,application/pdf,audio/*,video/*,.pdf" hidden>
-    <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
-    <textarea id="input" rows="1" placeholder="اكتب رسالتك…" autocomplete="off"></textarea>
-    <button id="send" type="submit" title="ابعت">➤</button>
-  </form>
-  <p class="hint">Enter يبعت • Shift+Enter سطر جديد</p>
-</div>
-
-<div id="sheet" class="sheet hidden">
-  <div class="sheet-card">
-    <h3>🧠 ذاكرة المساعد</h3>
-    <p class="muted">الذاكرة محفوظة على السيرفر وبتتقرا مع كل رسالة.</p>
-    <pre id="sheet-body">…</pre>
-    <div class="code-row">
-      <input id="code-input" type="password" placeholder="كود الوصول (الوضع الشخصي)" autocomplete="off" dir="ltr">
-      <button id="code-save" class="ghost">افتح</button>
-      <button id="code-clear" class="ghost">اقفل</button>
-    </div>
-    <p id="code-status" class="muted"></p>
-    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
-    <h4 style="margin:0 0 6px">👤 حسابك</h4>
-    <p id="acc-status" class="muted">مش مسجل دخول. تقدر تستخدم كضيف، أو تعمل حساب عشان ذاكرتك ومحادثاتك تتحفظ وترجع لها من أي جهاز.</p>
-    <div id="acc-logged-out">
-      <div class="code-row">
-        <input id="acc-email" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
-      </div>
-      <div class="code-row">
-        <input id="acc-pass" type="password" placeholder="الباسورد (8 حروف على الأقل)" autocomplete="current-password" dir="ltr">
-      </div>
-      <div class="code-row">
-        <button id="acc-signup" class="ghost">تسجيل جديد</button>
-        <button id="acc-login" class="ghost">دخول</button>
-        <button id="acc-reset-toggle" class="ghost">نسيت الباسورد</button>
-      </div>
-      <div id="acc-reset-box" class="hidden">
-        <p class="muted">من غير إيميل: اكتب كود الاستعادة اللي ظهرلك وقت التسجيل + الباسورد الجديد.</p>
-        <div class="code-row"><input id="acc-recovery" placeholder="كود الاستعادة (xxxx-xxxx-xxxx)" dir="ltr" autocomplete="off"></div>
-        <div class="code-row"><input id="acc-newpass" type="password" placeholder="الباسورد الجديد" dir="ltr" autocomplete="new-password"><button id="acc-reset" class="ghost">غيّر الباسورد</button></div>
-      </div>
-    </div>
-    <div id="acc-logged-in" class="hidden">
-      <p class="muted">مسجل دخول: <b id="acc-who"></b></p>
-      <div class="code-row">
-        <button id="acc-logout" class="ghost">خروج</button>
-        <button id="acc-export" class="ghost">صدّر بياناتي</button>
-        <button id="acc-delete" class="ghost">احذف حسابي</button>
-      </div>
-      <p class="muted">ذاكرتك (بتتقرا مع كل رسالة):</p>
-      <textarea id="acc-profile" rows="4" placeholder="مين انت: الاسم، الشغل، المدينة، اللي بتدرسه…" dir="rtl" style="width:100%;margin-bottom:6px"></textarea>
-      <textarea id="acc-rules" rows="3" placeholder="قواعدك: ردود عامية، ممنوع وظايف فني، ذاكر فلوسي…" dir="rtl" style="width:100%"></textarea>
-      <div class="code-row">
-        <button id="acc-save-memory" class="ghost">احفظ الذاكرة</button>
-        <span id="acc-mem-status" class="muted"></span>
-      </div>
-    </div>
-    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
-    <p class="muted">مفتاحك الخاص (اختياري): مفتاح مجاني من Gemini أو Groq أو OpenRouter لاستخدام أكتر. بيتخزن في متصفحك بس.</p>
-    <div class="code-row">
-      <select id="byok-provider">
-        <option value="gemini">Gemini (AI Studio)</option>
-        <option value="groq">Groq</option>
-        <option value="openrouter">OpenRouter</option>
-        <option value="mistral">Mistral</option>
-      </select>
-      <input id="byok-key" type="text" placeholder="API key" autocomplete="off" dir="ltr">
-    </div>
-    <div class="code-row">
-      <button id="byok-save" class="ghost">احفظ المفتاح</button>
-      <button id="byok-clear" class="ghost">امسحه</button>
-      <span id="byok-status" class="muted"></span>
-    </div>
-    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
-    <h4 style="margin:0 0 6px">🌐 اللغة وأسلوب الرد</h4>
-    <div class="code-row">
-      <select id="set-lang">
-        <option value="ar-eg">عربي مصري (افتراضي)</option>
-        <option value="ar-fus">عربي فصحى</option>
-        <option value="en">English</option>
-      </select>
-      <select id="set-mode">
-        <option value="normal">رد عادي</option>
-        <option value="short">مختصر جداً</option>
-        <option value="detail">مفصّل</option>
-        <option value="study">وضع دراسة</option>
-      </select>
-      <span id="set-status" class="muted"></span>
-    </div>
-    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
-    <h4 style="margin:0 0 6px">📁 المشاريع</h4>
-    <p id="proj-status" class="muted">سجّل دخول عشان تحفظ مشاريعك.</p>
-    <div class="code-row">
-      <input id="proj-title" type="text" placeholder="اسم المشروع" dir="rtl">
-      <button id="proj-save" class="ghost">احفظ</button>
-    </div>
-    <textarea id="proj-body" rows="3" placeholder="تفاصيل المشروع أو الملفات المرتبطة…" dir="rtl" style="width:100%;margin:6px 0"></textarea>
-    <div id="proj-list"></div>
-    <button id="sheet-close" class="ghost">تمام</button>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797284000"></script>
 </body>
 </html>
