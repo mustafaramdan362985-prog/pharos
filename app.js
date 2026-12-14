@@ -125,7 +125,16 @@ function systemPrompt(linkContext) {
   const identity = unlocked
     ? 'انت "خادمي": وكيل ذكي بيشتغل مهام كاملة لوحده. ده الوضع الشخصي لصاحب الحساب، وبتفهم العامية المصرية كويس.'
     : 'انت "خادمي": وكيل ذكي عام ومجاني، بيشتغل مهام كاملة لوحده (بحث، قراءة صفحات، تنفيذ كود، صور، مواقع). بتفهم العامية المصرية. متعرفش أي حاجة شخصية عن المستخدم ومتقولش إنك تعرفه.';
-  return `${identity}
+  const lang = localStorage.getItem('khadimy_lang') || 'ar-eg';
+  const mode = localStorage.getItem('khadimy_mode') || 'normal';
+  const langLine = lang === 'en' ? '\n\n# Language\nReply in English unless the user writes in Arabic.'
+    : lang === 'ar-fus' ? '\n\n# اللغة\nاكتب ردودك بالعربية الفصحى المبسطة.'
+    : '\n\n# اللغة\nاكتب ردودك بالعامية المصرية.';
+  const modeLine = mode === 'short' ? '\n# الأسلوب\nردود مختصرة جداً: أهم النقاط بس، بدون مقدمات.'
+    : mode === 'detail' ? '\n# الأسلوب\nردود مفصّلة ومنظمة بعناوين وأمثلة.'
+    : mode === 'study' ? '\n# الأسلوب\nوضع دراسة: اشرح خطوة بخطوة، حط أسئلة مراجعة في الآخر، ونظم المعلومات في نقاط واضحة.'
+    : '';
+  return `${identity}${langLine}${modeLine}
 
 # طريقة الشغل (إلزامية)
 0. قاعدة أساسية: أي طلب فيه بحث/معلومات حديثة/حساب/كود/قراءة صفحة/صورة، **لازم** تستخدم أداة الأول. ممنوع تجاوب من دماغك في الحالات دي. الأدوات بتشتغل في جولة وبعدين بتبعتلك النتيجة وتكتب الإجابة النهائية.
@@ -214,7 +223,7 @@ $('#btn-new').addEventListener('click', () => {
   history = []; saveHistory(); renderAll();
   input.value = ''; setStatus('محادثة جديدة');
 });
-$('#btn-memory').addEventListener('click', () => {
+$('#btn-memory').addEventListener('click', () => { loadProjects();
   $('#byok-key').value = userKey;
   $('#byok-provider').value = userProvider;
   $('#sheet-body').dataset.filled = '';
@@ -309,6 +318,71 @@ async function toolRun(lang, code) {
 function toolImg(prompt) {
   const url = API + '/img?prompt=' + encodeURIComponent(prompt) + '&w=1024&h=1024';
   return { url, text: `[توليد صورة] اتولدت صورة عن: ${prompt}\nرابط الصورة: ${url}` };
+}
+
+
+/* ---------- اللغة والأسلوب والمشاريع ---------- */
+const setLangEl = $('#set-lang'), setModeEl = $('#set-mode'), setPrefsStatus = $('#set-status');
+if (setLangEl) {
+  setLangEl.value = localStorage.getItem('khadimy_lang') || 'ar-eg';
+  setModeEl.value = localStorage.getItem('khadimy_mode') || 'normal';
+  const savePrefs = () => {
+    localStorage.setItem('khadimy_lang', setLangEl.value);
+    localStorage.setItem('khadimy_mode', setModeEl.value);
+    if (setPrefsStatus) setPrefsStatus.textContent = 'اتحفظ';
+  };
+  setLangEl.addEventListener('change', savePrefs);
+  setModeEl.addEventListener('change', savePrefs);
+}
+
+async function loadProjects() {
+  const box = $('#proj-list'), st = $('#proj-status');
+  if (!box) return;
+  if (!localStorage.getItem('khadimy_token')) { box.innerHTML = ''; if (st) st.textContent = 'سجّل دخول عشان تحفظ مشاريعك.'; return; }
+  try {
+    const r = await fetch(API + '/u/projects', { headers: authHeaders() });
+    const d = await r.json();
+    const list = d.projects || [];
+    box.innerHTML = '';
+    if (!list.length) { if (st) st.textContent = 'مفيش مشاريع لسه.'; return; }
+    if (st) st.textContent = list.length + ' مشروع';
+    list.forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'proj-row';
+      const t = document.createElement('div');
+      t.className = 'proj-title';
+      t.textContent = p.title;
+      const b = document.createElement('div');
+      b.className = 'proj-body';
+      b.textContent = (p.body || '').slice(0, 120);
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = 'احذف';
+      del.onclick = async () => {
+        if (!confirm('تحذف مشروع "' + p.title + '"؟')) return;
+        await fetch(API + '/u/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: p.id }) });
+        loadProjects();
+      };
+      row.appendChild(t); row.appendChild(b); row.appendChild(del);
+      box.appendChild(row);
+    });
+  } catch (e) { if (st) st.textContent = 'مش قادر أجيب المشاريع'; }
+}
+
+if ($('#proj-save')) {
+  $('#proj-save').addEventListener('click', async () => {
+    const title = ($('#proj-title').value || '').trim();
+    if (!title) { $('#proj-status').textContent = 'اكتب اسم المشروع'; return; }
+    if (!localStorage.getItem('khadimy_token')) { $('#proj-status').textContent = 'سجّل دخول الأول'; return; }
+    $('#proj-status').textContent = 'بيحفظ…';
+    try {
+      const r = await fetch(API + '/u/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ title, body: $('#proj-body').value || '' }) });
+      const d = await r.json();
+      if (d.error) { $('#proj-status').textContent = d.error; return; }
+      $('#proj-title').value = ''; $('#proj-body').value = '';
+      await loadProjects();
+    } catch (e) { $('#proj-status').textContent = 'مش قادر أحفظ'; }
+  });
 }
 
 /* ---------- الملفات ---------- */
