@@ -1,4 +1,4 @@
-# Pharos — مساعد شخصي مجاني / A free personal AI agent
+# خادمي — مساعد شخصي مجاني / A free personal AI agent
 
 وكيل ذكي عربي (RTL) بيشتغل بالكامل على ميزانيات مجانية: واجهة على GitHub Pages + عقل على Cloudflare Workers.
 An Arabic-first (RTL) AI agent running entirely on free tiers: static UI on GitHub Pages + brain on Cloudflare Workers.
@@ -30,7 +30,7 @@ An Arabic-first (RTL) AI agent running entirely on free tiers: static UI on GitH
 ```
 npm i -g wrangler
 wrangler login
-wrangler deploy worker/worker.js --name pharos-agent
+wrangler deploy worker/worker.js --name khadimy-agent
 ```
 ثم الأسرار (شوف .env.example):
 ```
