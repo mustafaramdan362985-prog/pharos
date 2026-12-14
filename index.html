@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797277224">
+<link rel="stylesheet" href="style.css?v=1797277479">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -78,6 +78,42 @@ if ('serviceWorker' in navigator) {
     </div>
     <p id="code-status" class="muted"></p>
     <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
+    <h4 style="margin:0 0 6px">👤 حسابك</h4>
+    <p id="acc-status" class="muted">مش مسجل دخول. تقدر تستخدم كضيف، أو تعمل حساب عشان ذاكرتك ومحادثاتك تتحفظ وترجع لها من أي جهاز.</p>
+    <div id="acc-logged-out">
+      <div class="code-row">
+        <input id="acc-email" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
+      </div>
+      <div class="code-row">
+        <input id="acc-pass" type="password" placeholder="الباسورد (8 حروف على الأقل)" autocomplete="current-password" dir="ltr">
+      </div>
+      <div class="code-row">
+        <button id="acc-signup" class="ghost">تسجيل جديد</button>
+        <button id="acc-login" class="ghost">دخول</button>
+        <button id="acc-reset-toggle" class="ghost">نسيت الباسورد</button>
+      </div>
+      <div id="acc-reset-box" class="hidden">
+        <p class="muted">من غير إيميل: اكتب كود الاستعادة اللي ظهرلك وقت التسجيل + الباسورد الجديد.</p>
+        <div class="code-row"><input id="acc-recovery" placeholder="كود الاستعادة (xxxx-xxxx-xxxx)" dir="ltr" autocomplete="off"></div>
+        <div class="code-row"><input id="acc-newpass" type="password" placeholder="الباسورد الجديد" dir="ltr" autocomplete="new-password"><button id="acc-reset" class="ghost">غيّر الباسورد</button></div>
+      </div>
+    </div>
+    <div id="acc-logged-in" class="hidden">
+      <p class="muted">مسجل دخول: <b id="acc-who"></b></p>
+      <div class="code-row">
+        <button id="acc-logout" class="ghost">خروج</button>
+        <button id="acc-export" class="ghost">صدّر بياناتي</button>
+        <button id="acc-delete" class="ghost">احذف حسابي</button>
+      </div>
+      <p class="muted">ذاكرتك (بتتقرا مع كل رسالة):</p>
+      <textarea id="acc-profile" rows="4" placeholder="مين انت: الاسم، الشغل، المدينة، اللي بتدرسه…" dir="rtl" style="width:100%;margin-bottom:6px"></textarea>
+      <textarea id="acc-rules" rows="3" placeholder="قواعدك: ردود عامية، ممنوع وظايف فني، ذاكر فلوسي…" dir="rtl" style="width:100%"></textarea>
+      <div class="code-row">
+        <button id="acc-save-memory" class="ghost">احفظ الذاكرة</button>
+        <span id="acc-mem-status" class="muted"></span>
+      </div>
+    </div>
+    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
     <p class="muted">مفتاحك الخاص (اختياري): مفتاح مجاني من Gemini أو Groq أو OpenRouter لاستخدام أكتر. بيتخزن في متصفحك بس.</p>
     <div class="code-row">
       <select id="byok-provider">
@@ -99,6 +135,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797277224"></script>
+<script src="app.js?v=1797277479"></script>
 </body>
 </html>
